@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handout 4 — Part 6 Text Completion</title>
+<style>
+:root{
+  --navy:#1E2761;--navy2:#2A3B7E;--gold:#B8860B;--gold-light:#D4A017;
+  --ice:#CADCFC;--bg:#F4F6FC;--card:#FFFFFF;--text:#222;
+  --green:#1E7A34;--red:#B3261E;--muted:#667085;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Calibri,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--navy);color:#fff;padding:28px 5vw}
+header h1{margin:0 0 6px;font-size:1.75rem}
+header p{margin:0;color:var(--ice);font-style:italic}
+main{max-width:980px;margin:0 auto;padding:24px 4vw 160px}
+section{background:var(--card);border-radius:12px;padding:20px 22px;margin-bottom:22px;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+h2{color:var(--navy);margin-top:0;border-bottom:3px solid var(--navy);padding-bottom:7px;font-size:1.22rem}
+.instructions li{margin-bottom:8px}
+.progress{background:#eef1fb;border-radius:10px;overflow:hidden;height:12px;margin-top:12px}
+.progress-bar{height:100%;width:0;background:var(--navy2);transition:.2s}
+.progress-text{font-size:.9rem;color:var(--muted);margin-top:6px}
+.passage-label{font-weight:700;color:var(--navy);margin-bottom:10px}
+.passage{background:#fbfbfe;border:1px dashed #b9c3e6;border-radius:8px;padding:16px;line-height:1.65;margin-bottom:14px}
+.passage-vi{margin-top:12px;padding-top:12px;border-top:1px dashed #b9c3e6;color:#4f566b;font-size:.92rem}
+.qbox{border:1px solid #e2e6f5;border-radius:9px;padding:14px 16px;margin-bottom:12px;background:#fcfdff}
+.qhead{display:flex;gap:10px;align-items:center;margin-bottom:5px}
+.badge{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.qprompt{font-weight:700}
+.opt{display:block;width:100%;text-align:left;padding:9px 12px;margin-top:7px;border:1px solid #ccd4ee;border-radius:7px;background:#fafbff;cursor:pointer;font-size:.95rem;line-height:1.4}
+.opt:hover{background:#eef1fb}
+.opt.selected{border-color:var(--navy2);background:#e3e8fb;font-weight:650}
+.opt.correct{background:#e5f5e8;border-color:var(--green);color:var(--green);font-weight:700}
+.opt.incorrect{background:#fbe9e7;border-color:var(--red);color:var(--red);font-weight:700}
+.optvi{display:block;color:#777;font-style:italic;font-size:.85rem;margin-top:2px}
+.explain{display:none;margin-top:9px;padding:9px 12px;background:#fff8e6;border-left:4px solid var(--gold-light);border-radius:5px;font-size:.91rem;line-height:1.45}
+.explain.show{display:block}
+.vi-explain{display:block;color:#5d6477;font-style:italic;margin-top:3px}
+.controls{text-align:center;background:var(--card);position:fixed;left:0;right:0;bottom:0;z-index:10;padding:12px;border-top:1px solid #dfe4f1;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+.password-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;align-items:center}
+.password-row input{min-width:220px;padding:11px 14px;border:1px solid #ccd4ee;border-radius:8px;font-size:1rem}
+button.action{border:none;border-radius:28px;padding:11px 22px;font-size:1rem;font-weight:700;cursor:pointer}
+.check-btn{background:var(--gold-light);color:var(--navy)}
+.reset-btn{background:#e9edf8;color:var(--navy)}
+#message{min-height:22px;margin-top:6px;font-weight:650}
+#score{display:none;margin-top:6px;font-size:1.15rem;font-weight:800;color:var(--navy)}
+.summary{display:none;margin:8px auto 0;max-width:760px;background:#f7f8fd;border-radius:8px;padding:8px 12px}
+.summary div{display:inline-block;margin:4px 9px}
+.note{font-size:.9rem;color:var(--muted)}
+@media(max-width:700px){main{padding-bottom:225px}}
+@media print{
+  .controls,.explain{display:none!important}
+  body{background:#fff}
+  main{padding-bottom:0}
+  section{box-shadow:none;border:1px solid #ddd}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>📄 HANDOUT 4 — PART 6: TEXT COMPLETION</h1>
+  <p>4 passages · 16 TOEIC text-completion questions</p>
+</header>
+
+<main>
+  <section class="instructions">
+    <h2>Instructions</h2>
+    <ul>
+        <li>Read the complete passage before answering each question.</li>
+        <li>The handout includes vocabulary, grammar, transition and sentence-insertion questions.</li>
+        <li>Enter the password after finishing to view the score, correct answers and explanations.</li>
+        </ul>
+    <p class="note">Suggested time: 12–15 minutes.</p>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-text" id="progressText">0 of 16 questions answered</div>
+  </section>
+
+  <div id="exercise"></div>
+</main>
+
+<div class="controls">
+  <div class="password-row">
+    <input id="passwordInput" type="password" inputmode="numeric"
+           placeholder="Enter password" aria-label="Enter password"
+           onkeydown="if(event.key==='Enter') checkAnswers()">
+    <button class="action check-btn" type="button" onclick="checkAnswers()">🔒 Check answers</button>
+    <button class="action reset-btn" type="button" onclick="resetQuiz()">↺ Reset</button>
+  </div>
+  <div id="message" aria-live="polite"></div>
+  <div id="score"></div>
+  <div id="summary" class="summary"></div>
+</div>
+
+<script>
+const passages = [{"label": "Questions 1–4 refer to the following e-mail.", "label_vi": "", "title": "Office Renovation", "passage_en": "Dear Staff,<br><br>\nStarting next Monday, the third-floor offices will undergo renovation. During this period, employees currently working on that floor will be temporarily <b>(1) ______</b> to the fifth floor. We <b>(2) ______</b> for any inconvenience this may cause. All meeting rooms on the third floor will remain unavailable until the project is complete. <b>(3) ______</b> Please contact the facilities team if you have any questions. <b>(4) ______</b>, an updated floor map will be sent to all staff by Friday.<br><br>\nRegards,<br>\nFacilities Management", "passage_vi": "", "questions": [{"opts": [{"en": "relocate", "vi": ""}, {"en": "relocated", "vi": ""}, {"en": "relocating", "vi": ""}, {"en": "relocation", "vi": ""}]}, {"opts": [{"en": "apologize", "vi": ""}, {"en": "apologized", "vi": ""}, {"en": "are apologizing", "vi": ""}, {"en": "will apologize", "vi": ""}]}, {"opts": [{"en": "The renovation is expected to improve energy efficiency by 20 percent.", "vi": ""}, {"en": "Please remember to submit your timesheets by Friday.", "vi": ""}, {"en": "We look forward to welcoming new clients next quarter.", "vi": ""}, {"en": "The company picnic will be held in the park this year.", "vi": ""}]}, {"opts": [{"en": "However", "vi": ""}, {"en": "In addition", "vi": ""}, {"en": "Therefore", "vi": ""}, {"en": "Otherwise", "vi": ""}]}]}, {"label": "Questions 5–8 refer to the following notice.", "label_vi": "", "title": "Product Availability Notice", "passage_en": "Attention Customers,<br><br>\nDue to overwhelming demand, the EcoBlend coffee maker is currently <b>(5) ______</b>. We expect new stock to arrive within two weeks. Customers who <b>(6) ______</b> an order before the shortage began will receive their items first. <b>(7) ______</b> We recommend signing up for restock notifications on our website. <b>(8) ______</b>, our customer service team remains available to answer any questions.<br><br>\nThank you for your patience,<br>\nBrewCo Team", "passage_vi": "", "questions": [{"opts": [{"en": "discontinued", "vi": ""}, {"en": "out of stock", "vi": ""}, {"en": "on display", "vi": ""}, {"en": "overpriced", "vi": ""}]}, {"opts": [{"en": "place", "vi": ""}, {"en": "placed", "vi": ""}, {"en": "placing", "vi": ""}, {"en": "will place", "vi": ""}]}, {"opts": [{"en": "Refunds will be processed within five business days for cancelled orders.", "vi": ""}, {"en": "Our new headquarters will open in the spring.", "vi": ""}, {"en": "The company was founded in 2015.", "vi": ""}, {"en": "All employees must complete safety training.", "vi": ""}]}, {"opts": [{"en": "Meanwhile", "vi": ""}, {"en": "Because", "vi": ""}, {"en": "Although", "vi": ""}, {"en": "Despite", "vi": ""}]}]}, {"label": "Questions 9–12 refer to the following memorandum.", "label_vi": "", "title": "Cybersecurity Training", "passage_en": "To: All Employees<br>\nFrom: Information Security Department<br>\nSubject: Required Cybersecurity Course<br><br>\nBeginning September 1, all employees will be required to complete an online cybersecurity course. The course is designed to help staff recognize phishing attempts and <b>(9) ______</b> confidential data. Employees should finish the course by September 15. <b>(10) ______</b> Managers are responsible <b>(11) ______</b> confirming that everyone on their team has participated. <b>(12) ______</b>, a short quiz will be administered at the end of the course.<br><br>\nInformation Security Department", "passage_vi": "", "questions": [{"opts": [{"en": "protect", "vi": ""}, {"en": "protection", "vi": ""}, {"en": "protective", "vi": ""}, {"en": "protected", "vi": ""}]}, {"opts": [{"en": "Anyone who misses the deadline may temporarily lose access to the company network.", "vi": ""}, {"en": "The cafeteria will introduce a new menu next month.", "vi": ""}, {"en": "Several meeting rooms are available on the second floor.", "vi": ""}, {"en": "The annual company picnic was held last Saturday.", "vi": ""}]}, {"opts": [{"en": "at", "vi": ""}, {"en": "for", "vi": ""}, {"en": "with", "vi": ""}, {"en": "to", "vi": ""}]}, {"opts": [{"en": "In addition", "vi": ""}, {"en": "Nevertheless", "vi": ""}, {"en": "Otherwise", "vi": ""}, {"en": "Instead", "vi": ""}]}]}, {"label": "Questions 13–16 refer to the following e-mail.", "label_vi": "", "title": "Shipping Delay", "passage_en": "Dear Ms. Parker,<br><br>\nWe are writing to inform you that order #5182 has been delayed because one of the items is temporarily unavailable. The remaining items are ready to be <b>(13) ______</b>. We expect the missing item to arrive <b>(14) ______</b> five business days. <b>(15) ______</b> <b>(16) ______</b>, if you prefer not to wait, you may cancel the unavailable item by contacting our customer service department.<br><br>\nSincerely,<br>\nWestland Office Supplies", "passage_vi": "", "questions": [{"opts": [{"en": "ship", "vi": ""}, {"en": "shipped", "vi": ""}, {"en": "shipping", "vi": ""}, {"en": "shipment", "vi": ""}]}, {"opts": [{"en": "within", "vi": ""}, {"en": "since", "vi": ""}, {"en": "during", "vi": ""}, {"en": "among", "vi": ""}]}, {"opts": [{"en": "Once it arrives, all items will be sent together at no additional charge.", "vi": ""}, {"en": "Our annual employee meeting is scheduled for next Thursday.", "vi": ""}, {"en": "The store recently changed its opening hours.", "vi": ""}, {"en": "Several applicants have been invited to a second interview.", "vi": ""}]}, {"opts": [{"en": "Alternatively", "vi": ""}, {"en": "Therefore", "vi": ""}, {"en": "For example", "vi": ""}, {"en": "Similarly", "vi": ""}]}]}];
+const encryptedAnswers = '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';
+const ivBase64 = 'KWJ3g7mYNKSlTCaK';
+const letters = ['A','B','C','D'];
+const selections = [];
+
+function b64Bytes(value){
+  const binary = atob(value);
+  return Uint8Array.from(binary, ch => ch.charCodeAt(0));
+}
+
+async function decryptAnswers(passcode){
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(passcode));
+  const key = await crypto.subtle.importKey('raw', digest, {name:'AES-GCM'}, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt(
+    {name:'AES-GCM', iv:b64Bytes(ivBase64)},
+    key,
+    b64Bytes(encryptedAnswers)
+  );
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function render(){
+  const root = document.getElementById('exercise');
+  let globalNo = 0;
+
+  passages.forEach((passage,pIdx)=>{
+    selections[pIdx] = new Array(passage.questions.length).fill(null);
+    const section = document.createElement('section');
+
+    section.innerHTML = `
+      <h2>${passage.title}</h2>
+      <div class="passage-label">${passage.label}</div>
+      ${passage.label_vi ? `<div class="passage-label" style="font-weight:500;color:#667085">${passage.label_vi}</div>` : ''}
+      <div class="passage">
+        ${passage.passage_en}
+        ${passage.passage_vi ? `<div class="passage-vi"><b>Bản dịch tham khảo:</b><br>${passage.passage_vi}</div>` : ''}
+      </div>
+    `;
+
+    passage.questions.forEach((item,qIdx)=>{
+      globalNo++;
+      const box = document.createElement('div');
+      box.className='qbox';
+      box.innerHTML=`
+        <div class="qhead">
+          <div class="badge">${globalNo}</div>
+          <div class="qprompt">Choose the best answer.</div>
+        </div>
+        <div>
+          ${item.opts.map((opt,oIdx)=>`
+            <button class="opt" id="p${pIdx}q${qIdx}o${oIdx}"
+                    onclick="selectOption(${pIdx},${qIdx},${oIdx})">
+              (${letters[oIdx]}) ${opt.en}
+              ${opt.vi ? `<span class="optvi">${opt.vi}</span>` : ''}
+            </button>`).join('')}
+        </div>
+        <div class="explain" id="exp-${pIdx}-${qIdx}"></div>
+      `;
+      section.appendChild(box);
+    });
+
+    root.appendChild(section);
+  });
+}
+
+function updateProgress(){
+  let answered=0;
+  selections.forEach(group=>group.forEach(value=>{if(value!==null) answered++;}));
+  document.getElementById('progressBar').style.width=`${answered/16*100}%`;
+  document.getElementById('progressText').textContent=`${answered} of 16 questions answered`;
+}
+
+function selectOption(pIdx,qIdx,oIdx){
+  selections[pIdx][qIdx]=oIdx;
+  for(let i=0;i<4;i++){
+    document.getElementById(`p${pIdx}q${qIdx}o${i}`).classList.remove('selected');
+  }
+  document.getElementById(`p${pIdx}q${qIdx}o${oIdx}`).classList.add('selected');
+  updateProgress();
+}
+
+async function checkAnswers(){
+  const pass=document.getElementById('passwordInput').value.trim();
+  const message=document.getElementById('message');
+
+  if(!pass){
+    message.style.color='var(--red)';
+    message.textContent='Please enter the password.';
+    return;
+  }
+
+  let answerData;
+  try{
+    answerData=await decryptAnswers(pass);
+  }catch(error){
+    message.style.color='var(--red)';
+    message.textContent='Incorrect password. Please try again.';
+    return;
+  }
+
+  let total=0;
+  const passageScores=[];
+
+  passages.forEach((passage,pIdx)=>{
+    let passageScore=0;
+
+    passage.questions.forEach((item,qIdx)=>{
+      const answer=answerData[pIdx][qIdx];
+      const chosen=selections[pIdx][qIdx];
+
+      for(let i=0;i<4;i++){
+        const button=document.getElementById(`p${pIdx}q${qIdx}o${i}`);
+        button.classList.remove('selected','correct','incorrect');
+        if(i===answer.correct) button.classList.add('correct');
+        else if(i===chosen) button.classList.add('incorrect');
+      }
+
+      if(chosen===answer.correct){
+        total++;
+        passageScore++;
+      }
+
+      const exp=document.getElementById(`exp-${pIdx}-${qIdx}`);
+      exp.className='explain show';
+      exp.innerHTML=`<b>Explanation:</b> ${answer.explain_en}`
+        + (answer.explain_vi ? `<span class="vi-explain"><b>Giải thích:</b> ${answer.explain_vi}</span>` : '');
+    });
+
+    passageScores.push(passageScore);
+  });
+
+  message.style.color='var(--green)';
+  message.textContent='Answers checked.';
+
+  const score=document.getElementById('score');
+  score.style.display='block';
+  score.textContent='Score: '+total+'/16';
+
+  const summary=document.getElementById('summary');
+  summary.style.display='block';
+  summary.innerHTML=passageScores.map((value,index)=>`<div><b>Passage ${index+1}:</b> ${value}/4</div>`).join('');
+}
+
+function resetQuiz(){
+  passages.forEach((passage,pIdx)=>{
+    selections[pIdx].fill(null);
+    passage.questions.forEach((_,qIdx)=>{
+      for(let i=0;i<4;i++){
+        document.getElementById(`p${pIdx}q${qIdx}o${i}`).classList.remove('selected','correct','incorrect');
+      }
+      const exp=document.getElementById(`exp-${pIdx}-${qIdx}`);
+      exp.className='explain';
+      exp.innerHTML='';
+    });
+  });
+
+  document.getElementById('passwordInput').value='';
+  document.getElementById('message').textContent='';
+  document.getElementById('score').style.display='none';
+  document.getElementById('summary').style.display='none';
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+render();
+updateProgress();
+</script>
+</body>
+</html>
